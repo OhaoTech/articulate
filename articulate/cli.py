@@ -11,6 +11,7 @@ import os
 import sys
 from pathlib import Path
 
+from .compile_asset import compile_mesh_asset
 from .sim_check import check_any
 from .usd_check import check_usd
 from .wrap_mesh import wrap_mesh_to_usda
@@ -70,6 +71,31 @@ def cmd_wrap_mesh(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_compile(args: argparse.Namespace) -> int:
+    receipt = compile_mesh_asset(
+        args.mesh,
+        out_dir=args.out,
+        name=args.name,
+        mass_kg=args.mass,
+        density=args.density,
+        scale=args.scale,
+        sdf_res=args.sdf_res,
+        coacd_threshold=args.coacd_threshold,
+        max_hulls=args.max_hulls,
+        verify=args.verify,
+    )
+    if args.json:
+        print(json.dumps(receipt, indent=2, sort_keys=True))
+    else:
+        print(
+            f"compiled -> {args.out} ({receipt['decomposition_backend']}: {receipt['hull_count']} hulls, "
+            f"cavity={receipt['cavity_ratio']:.3f}, sdf={receipt['sdf_resolution']}^3)"
+        )
+    if args.verify and receipt.get("usd_verdict") != "PASS":
+        return 1
+    return 0
+
+
 def cmd_build(args: argparse.Namespace) -> int:
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if root not in sys.path:
@@ -105,6 +131,23 @@ def main(argv: list[str] | None = None) -> int:
     p_wrap.add_argument("--scale", type=float, default=1.0, help="Uniform scale factor (e.g. 0.001 for mm -> m).")
     p_wrap.add_argument("--verify", action="store_true", help="Immediately verify the output with usd.sim-ready@1.")
     p_wrap.set_defaults(func=cmd_wrap_mesh)
+
+    p_comp = sub.add_parser(
+        "compile",
+        help="Compile a raw 3D mesh into CoACD convex hulls, 3D SDF grid, multi-hull OpenUSD (.usda), and MuJoCo MJCF.",
+    )
+    p_comp.add_argument("mesh", help="Input 3D mesh file (.glb/.obj/.stl/.ply).")
+    p_comp.add_argument("--out", required=True, help="Output asset directory.")
+    p_comp.add_argument("--name", default=None, help="Root USD prim name (defaults to mesh filename).")
+    p_comp.add_argument("--mass", type=float, default=None, help="Explicit mass in kg (overrides density).")
+    p_comp.add_argument("--density", type=float, default=600.0, help="Density in kg/m^3 when --mass is omitted (default: 600).")
+    p_comp.add_argument("--scale", type=float, default=1.0, help="Uniform scale factor (e.g. 0.001 for mm -> m).")
+    p_comp.add_argument("--sdf-res", type=int, default=32, help="Cubic 3D SDF resolution (default: 32).")
+    p_comp.add_argument("--coacd-threshold", type=float, default=0.05, help="CoACD concavity threshold (default: 0.05).")
+    p_comp.add_argument("--max-hulls", type=int, default=16, help="Maximum convex hulls (default: 16).")
+    p_comp.add_argument("--verify", action="store_true", help="Immediately verify asset.usda with usd.sim-ready@1.")
+    p_comp.add_argument("--json", action="store_true", help="Print machine-readable receipt JSON.")
+    p_comp.set_defaults(func=cmd_compile)
 
     p_build = sub.add_parser("build", help="Generate articulated objects or scenes (URDF, MJCF, glTF, OpenUSD .usda).")
     p_build.add_argument("out", help="Output directory.")

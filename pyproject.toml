@@ -4,16 +4,20 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "niua-articulate"
-version = "0.1.0"
-description = "Articulated objects and scenes as code (URDF, MJCF, glTF, OpenUSD) with CPU physics validation."
+version = "0.2.0"
+description = "Articulated objects, OpenUSD + CoACD + 3D SDF compiler, and CPU physics validation."
 readme = "README.md"
-license = "Apache-2.0"
-authors = [{name = "Ohao", email = "hello@ohao.tech"}]
 requires-python = ">=3.10"
 dependencies = []
 
 [project.optional-dependencies]
 usd = ["usd-core>=24.8"]
+compile = [
+    "coacd>=1.0",
+    "scipy>=1.11",
+    "trimesh>=4.0",
+    "numpy>=1.26",
+]
 sim = [
     "mujoco==3.16.0",
     "numpy==2.5.1",
@@ -31,7 +35,3 @@ niua-articulate = "articulate.cli:main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["articulate*"]
-
-[project.urls]
-Homepage = "https://ohao.tech"
-Repository = "https://github.com/OhaoTech/articulate"

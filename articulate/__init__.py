@@ -1,5 +1,6 @@
 """NIUA Articulate: articulated objects as code, each one proved in a physics engine."""
 from .breakers import BREAKERS
+from .compile_asset import bake_sdf_grid, compile_mesh_asset, decompose_convex_hulls
 from .emit import to_gltf, to_mjcf, to_urdf
 from .emit_usd import to_usda, usd_ident
 from .families import PILOT, build
@@ -23,11 +24,14 @@ __all__ = [
     "Joint",
     "Link",
     "Model",
+    "bake_sdf_grid",
     "build",
     "catalog",
     "check_any",
     "check_articulated",
     "check_usd",
+    "compile_mesh_asset",
+    "decompose_convex_hulls",
     "sweep_urdf",
     "to_gltf",
     "to_mjcf",
