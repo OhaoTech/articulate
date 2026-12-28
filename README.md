@@ -46,47 +46,40 @@ print(to_urdf(build("drawer-cabinet-02")))
 5 families x 4 sizes: drawer cabinets, door cabinets, chests with hinged lids,
 cabinets with sliding doors on staggered tracks, desks with a drawer.
 
-## Scenes (in progress)
+## Scenes
 
 A scene is a whole small space written as code instead of one object. The first
 is `room-door-drawer-01` (`articulate/scenes.py`): a room with a hinged door that
-swings into it and a console with a sliding drawer, written as URDF, MJCF and
-glTF like any object. It is kept out of the pilot set and the generated catalog.
-
-**Status: in progress. It has not been run through the gate yet, and there is no
-receipt.** Nothing here says it passes. What exists is the scene as code, a
-byte-stable writer, local tests that the files are well formed and the numbers
-are consistent, and CI wiring that will run it. The first run of the
-`Articulate (objects through the gate)` job on niua-box is the proof or the
-refutation.
+swings into it and a console with a sliding drawer. It is kept out of the pilot
+set and the generated catalog.
 
 ```bash
-python build.py out/ --scenes                                  # the scene, plus four broken variants
-python gate.py out/ path/to/gate_check --sweep ../../niua-core/sim/urdf_sweep.py   # CI only: MuJoCo
+pip install -e ".[usd,sim,dev]"
+niua-articulate build out/ --scenes
+niua-articulate check out/room-door-drawer-01/model.usda
+niua-articulate check out/room-door-drawer-01/model.urdf --sweep
 ```
 
-Four broken variants ship with the scene: `zero_mass`, `inverted_limits` and
-`missing_collision` (the same mistakes as the objects, on the door) and
-`door_into_console`, a console pushed into the door's swing. At rest nothing
-touches, so a rest check cannot see it. Only sweeping the door through its
-range can. That variant is expected to collide on `door_hinge` in the joint
-sweep; it is not required to fail a contract.
+The public CI runs these checks on every push to `main`.
+[The run of 1 December 2026](https://github.com/OhaoTech/articulate/actions/runs/46737385206)
+printed (paths shortened):
 
-What a green run would mean, and what to read in the job's log (the scene step
-prints all of it, and `gate.json` and `sweep.json` hold it):
+```text
+PASS  room-door-drawer-01/model.usda  (usd.sim-ready@1)
+PASS  room-door-drawer-01/model.urdf  (articulated.sim-ready@1)
+      sweep door_hinge: max_penetration=0.0 m (collision_free)
+      sweep drawer_slide: max_penetration=0.0 m (collision_free)
+```
 
-- the good scene: `PASS` for `urdf.sim-ready@1` on `model.urdf`, and for
-  `articulated.sim-ready@1` on `model.urdf` and `model.xml`
-- `zero_mass`, `inverted_limits`, `missing_collision`: each fails at least one contract
-- the sweep, per joint: `door_hinge` and `drawer_slide` both `collision_free` on
-  the good scene; on `broken/door_into_console`, `door_hinge` shows `COLLIDES`
-  and `drawer_slide` stays `collision_free`
-- any `MISMATCH` line is a red run, and the numbers to quote are the ones the run printed
+The build also writes four broken variants of the scene: `zero_mass`,
+`inverted_limits`, `missing_collision` and `door_into_console`, a console pushed
+into the door's swing. At rest nothing touches in that last one, so only moving
+the door through its range finds the hit. A test in the public CI checks that
+the sweep catches it. The public CI does not yet run the other three broken
+scene files through the checker.
 
-The sweep is a kinematic range-of-motion check, one joint at a time, collision
-geometry only. It is not a physics replay. How a 2.4 m room behaves in simcheck
-is untested, and a failure there means the geometry changes, not the contract.
-Simulation only, no hardware tested.
+The sweep moves one joint at a time and looks at collision shapes only. It is
+not a physics replay. Simulation only, no hardware tested.
 
 ## Generated variants
 
@@ -260,8 +253,8 @@ Outputs inside `compiled_teapot/`:
 - `model.xml` (MuJoCo MJCF referencing all decomposed colliders)
 - `receipt.json` (convexity metrics, cavity ratio, inertia tensor, and `usd.sim-ready@1` verdict)
 
-## Status
+## Licence
 
-Staging inside the NIUA repo. It will move to its own public repository with
-fresh history and an open license (to be chosen) before release. Nothing here
-is published yet.
+- Code: Apache License 2.0, see [`LICENSE`](LICENSE).
+- Data: Creative Commons Attribution 4.0 International (CC BY 4.0), see
+  [`LICENSE-DATA`](LICENSE-DATA).
